@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cell Phone Drop — 6DOF Corner-Sphere Contact (Single File)</title>
+<style>
+  :root { --bg:#f6f7fb; --panel:#fff; --border:#d9dbe2; --text:#1b1f2a; --muted:#606778; }
+  html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  .wrap { display:flex; gap:14px; padding:14px; flex-wrap:wrap; align-items:flex-start; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(20,20,20,0.04); }
+  .left { width:360px; min-width:320px; }
+  .right { flex:1; min-width:520px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .grid { display:grid; grid-template-columns: 1fr 120px; gap:8px 10px; align-items:center; }
+  label { font-size:12px; color:var(--muted); }
+  input, select { width:100%; padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; }
+  .rowbtn { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  button {
+    border:1px solid var(--border); background:#fff; border-radius:10px;
+    padding:9px 10px; font-weight:600; cursor:pointer; font-size:13px;
+  }
+  button.primary { background:#1b5cff; border-color:#1b5cff; color:#fff; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .stats { margin-top:12px; border-top:1px dashed var(--border); padding-top:10px; }
+  .statrow { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin:4px 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  #view { width:100%; height:720px; border-radius:12px; overflow:hidden; }
+  .small { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.35; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel left">
+    <h2>Cell Phone Drop (6-DOF)</h2>
+
+    <div class="grid">
+      <label>Drop height (m)</label>
+      <input id="h0" type="number" step="0.01" value="1.50" />
+
+      <label>Initial X (m)</label>
+      <input id="x0" type="number" step="0.01" value="0.00" />
+
+      <label>Initial Z (m)</label>
+      <input id="z0" type="number" step="0.01" value="0.00" />
+
+      <label>Yaw (deg)</label>
+      <input id="yaw" type="number" step="1" value="10" />
+
+      <label>Pitch (deg)</label>
+      <input id="pitch" type="number" step="1" value="25" />
+
+      <label>Roll (deg)</label>
+      <input id="roll" type="number" step="1" value="5" />
+
+      <label>Horiz speed (m/s)</label>
+      <input id="vh" type="number" step="0.1" value="8.0" />
+
+      <label>Heading (deg)</label>
+      <input id="head" type="number" step="1" value="0" />
+
+      <label>Spin ω magnitude (rad/s)</label>
+      <input id="wmag" type="number" step="0.1" value="20.0" />
+
+      <label>Spin axis</label>
+      <select id="waxis">
+        <option value="random">Random</option>
+        <option value="x">X (roll)</option>
+        <option value="y">Y (yaw/up)</option>
+        <option value="z">Z (pitch)</option>
+      </select>
+
+      <label>Ground stiffness k (N/m)</label>
+      <input id="kn" type="number" step="100000" value="1500000" />
+
+      <label>Ground damping c (N·s/m)</label>
+      <input id="cn" type="number" step="100" value="2500" />
+
+      <label>Friction μ</label>
+      <input id="mu" type="number" step="0.01" value="0.40" />
+
+      <label>Time step dt (s)</label>
+      <input id="dt" type="number" step="0.0005" value="0.0015" />
+
+      <label>Substeps / frame</label>
+      <input id="sub" type="number" step="1" value="4" />
+    </div>
+
+    <div class="rowbtn">
+      <button class="primary" id="startBtn">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+      <button id="stepBtn">Step</button>
+      <button id="toggleCPBtn">Toggle Contact Spheres</button>
+    </div>
+
+    <div class="stats">
+      <div class="statrow"><span>Time</span><span class="mono" id="tStat">0.000 s</span></div>
+      <div class="statrow"><span>Height (CM y)</span><span class="mono" id="yStat">—</span></div>
+      <div class="statrow"><span>Speed |v|</span><span class="mono" id="vStat">—</span></div>
+      <div class="statrow"><span>Peak |a|</span><span class="mono" id="aPeak">—</span></div>
+      <div class="statrow"><span>Peak Fn (sum)</span><span class="mono" id="fnPeak">—</span></div>
+      <div class="statrow"><span>Contacts active</span><span class="mono" id="nC">—</span></div>
+    </div>
+
+    <div class="small">
+      Notes:
+      <ul style="margin:8px 0 0 18px; padding:0;">
+        <li>Phone is a rigid box with 8 corner contact spheres.</li>
+        <li>Normal force: Fn = k·δ + c·δ̇ (damping only during compression).</li>
+        <li>Friction: Coulomb clamp, Ft ≤ μ·Fn.</li>
+        <li>Units are SI. For vehicle-drop feel, set horiz speed 10–25 m/s.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel right">
+    <div id="view"></div>
+  </div>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+<script>
+/* ===========================
+   Math utilities
+   =========================== */
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const deg2rad = d => d * Math.PI / 180;
+
+function v3(x=0,y=0,z=0){ return new THREE.Vector3(x,y,z); }
+function q4(x=0,y=0,z=0,w=1){ return new THREE.Quaternion(x,y,z,w); }
