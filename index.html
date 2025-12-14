@@ -1,133 +1,569 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Cell Phone Drop — 6DOF Corner-Sphere Contact (Single File)</title>
-<style>
-  :root { --bg:#f6f7fb; --panel:#fff; --border:#d9dbe2; --text:#1b1f2a; --muted:#606778; }
-  html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
-  .wrap { display:flex; gap:14px; padding:14px; flex-wrap:wrap; align-items:flex-start; }
-  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(20,20,20,0.04); }
-  .left { width:360px; min-width:320px; }
-  .right { flex:1; min-width:520px; }
-  h2 { margin:0 0 10px; font-size:18px; }
-  .grid { display:grid; grid-template-columns: 1fr 120px; gap:8px 10px; align-items:center; }
-  label { font-size:12px; color:var(--muted); }
-  input, select { width:100%; padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; }
-  .rowbtn { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
-  button {
-    border:1px solid var(--border); background:#fff; border-radius:10px;
-    padding:9px 10px; font-weight:600; cursor:pointer; font-size:13px;
-  }
-  button.primary { background:#1b5cff; border-color:#1b5cff; color:#fff; }
-  button:disabled { opacity:.55; cursor:not-allowed; }
-  .stats { margin-top:12px; border-top:1px dashed var(--border); padding-top:10px; }
-  .statrow { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin:4px 0; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-  #view { width:100%; height:720px; border-radius:12px; overflow:hidden; }
-  .small { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.35; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cell Phone Drop — 6DOF</title>
+
+  <style>
+    :root { --bg:#f6f7fb; --panel:#fff; --border:#d9dbe2; --text:#1b1f2a; --muted:#606778; }
+    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+    .wrap { display:flex; gap:14px; padding:14px; flex-wrap:wrap; align-items:flex-start; }
+    .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(20,20,20,0.04); }
+    .left { width:360px; min-width:320px; }
+    .right { flex:1; min-width:520px; }
+    h2 { margin:0 0 10px; font-size:18px; }
+    .grid { display:grid; grid-template-columns: 1fr 120px; gap:8px 10px; align-items:center; }
+    label { font-size:12px; color:var(--muted); }
+    input, select { width:100%; padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; }
+    .rowbtn { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+    button {
+      border:1px solid var(--border); background:#fff; border-radius:10px;
+      padding:9px 10px; font-weight:600; cursor:pointer; font-size:13px;
+    }
+    button.primary { background:#1b5cff; border-color:#1b5cff; color:#fff; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .stats { margin-top:12px; border-top:1px dashed var(--border); padding-top:10px; }
+    .statrow { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin:4px 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    #view { width:100%; height:720px; border-radius:12px; overflow:hidden; }
+    .small { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.35; }
+  </style>
+
+  <!-- Load THREE first, deterministically -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.161.0/three.min.js"></script>
 </head>
+
 <body>
-<div class="wrap">
-  <div class="panel left">
-    <h2>Cell Phone Drop (6-DOF)</h2>
+  <div class="wrap">
+    <div class="panel left">
+      <h2>Cell Phone Drop (6-DOF)</h2>
 
-    <div class="grid">
-      <label>Drop height (m)</label>
-      <input id="h0" type="number" step="0.01" value="1.50" />
+      <div class="grid">
+        <label>Drop height (m)</label>
+        <input id="h0" type="number" step="0.01" value="1.50" />
 
-      <label>Initial X (m)</label>
-      <input id="x0" type="number" step="0.01" value="0.00" />
+        <label>Initial X (m)</label>
+        <input id="x0" type="number" step="0.01" value="0.00" />
 
-      <label>Initial Z (m)</label>
-      <input id="z0" type="number" step="0.01" value="0.00" />
+        <label>Initial Z (m)</label>
+        <input id="z0" type="number" step="0.01" value="0.00" />
 
-      <label>Yaw (deg)</label>
-      <input id="yaw" type="number" step="1" value="10" />
+        <label>Yaw (deg)</label>
+        <input id="yaw" type="number" step="1" value="10" />
 
-      <label>Pitch (deg)</label>
-      <input id="pitch" type="number" step="1" value="25" />
+        <label>Pitch (deg)</label>
+        <input id="pitch" type="number" step="1" value="25" />
 
-      <label>Roll (deg)</label>
-      <input id="roll" type="number" step="1" value="5" />
+        <label>Roll (deg)</label>
+        <input id="roll" type="number" step="1" value="5" />
 
-      <label>Horiz speed (m/s)</label>
-      <input id="vh" type="number" step="0.1" value="8.0" />
+        <label>Horiz speed (m/s)</label>
+        <input id="vh" type="number" step="0.1" value="8.0" />
 
-      <label>Heading (deg)</label>
-      <input id="head" type="number" step="1" value="0" />
+        <label>Heading (deg)</label>
+        <input id="head" type="number" step="1" value="0" />
 
-      <label>Spin ω magnitude (rad/s)</label>
-      <input id="wmag" type="number" step="0.1" value="20.0" />
+        <label>Spin ω magnitude (rad/s)</label>
+        <input id="wmag" type="number" step="0.1" value="20.0" />
 
-      <label>Spin axis</label>
-      <select id="waxis">
-        <option value="random">Random</option>
-        <option value="x">X (roll)</option>
-        <option value="y">Y (yaw/up)</option>
-        <option value="z">Z (pitch)</option>
-      </select>
+        <label>Spin axis</label>
+        <select id="waxis">
+          <option value="random">Random</option>
+          <option value="x">X</option>
+          <option value="y">Y (up)</option>
+          <option value="z">Z</option>
+        </select>
 
-      <label>Ground stiffness k (N/m)</label>
-      <input id="kn" type="number" step="100000" value="1500000" />
+        <label>Ground stiffness k (N/m)</label>
+        <input id="kn" type="number" step="100000" value="1500000" />
 
-      <label>Ground damping c (N·s/m)</label>
-      <input id="cn" type="number" step="100" value="2500" />
+        <label>Ground damping c (N·s/m)</label>
+        <input id="cn" type="number" step="100" value="2500" />
 
-      <label>Friction μ</label>
-      <input id="mu" type="number" step="0.01" value="0.40" />
+        <label>Friction μ</label>
+        <input id="mu" type="number" step="0.01" value="0.40" />
 
-      <label>Time step dt (s)</label>
-      <input id="dt" type="number" step="0.0005" value="0.0015" />
+        <label>Time step dt (s)</label>
+        <input id="dt" type="number" step="0.0005" value="0.0015" />
 
-      <label>Substeps / frame</label>
-      <input id="sub" type="number" step="1" value="4" />
+        <label>Substeps / frame</label>
+        <input id="sub" type="number" step="1" value="4" />
+      </div>
+
+      <div class="rowbtn">
+        <button class="primary" id="startBtn">Start</button>
+        <button id="pauseBtn" disabled>Pause</button>
+        <button id="resetBtn">Reset</button>
+        <button id="stepBtn">Step</button>
+        <button id="toggleCPBtn">Toggle Contact Spheres</button>
+      </div>
+
+      <div class="stats">
+        <div class="statrow"><span>Time</span><span class="mono" id="tStat">0.000 s</span></div>
+        <div class="statrow"><span>Height (CM y)</span><span class="mono" id="yStat">—</span></div>
+        <div class="statrow"><span>Speed |v|</span><span class="mono" id="vStat">—</span></div>
+        <div class="statrow"><span>Peak |a|</span><span class="mono" id="aPeak">—</span></div>
+        <div class="statrow"><span>Peak Fn (sum)</span><span class="mono" id="fnPeak">—</span></div>
+        <div class="statrow"><span>Contacts active</span><span class="mono" id="nC">—</span></div>
+      </div>
+
+      <div class="small">
+        Notes:
+        <ul style="margin:8px 0 0 18px; padding:0;">
+          <li>Rigid phone (box) with 8 corner contact spheres.</li>
+          <li>Normal: Fn = k·δ + c·δ̇ (compression-only damping).</li>
+          <li>Friction: Coulomb clamp, Ft ≤ μ·Fn.</li>
+        </ul>
+      </div>
     </div>
 
-    <div class="rowbtn">
-      <button class="primary" id="startBtn">Start</button>
-      <button id="pauseBtn" disabled>Pause</button>
-      <button id="resetBtn">Reset</button>
-      <button id="stepBtn">Step</button>
-      <button id="toggleCPBtn">Toggle Contact Spheres</button>
-    </div>
-
-    <div class="stats">
-      <div class="statrow"><span>Time</span><span class="mono" id="tStat">0.000 s</span></div>
-      <div class="statrow"><span>Height (CM y)</span><span class="mono" id="yStat">—</span></div>
-      <div class="statrow"><span>Speed |v|</span><span class="mono" id="vStat">—</span></div>
-      <div class="statrow"><span>Peak |a|</span><span class="mono" id="aPeak">—</span></div>
-      <div class="statrow"><span>Peak Fn (sum)</span><span class="mono" id="fnPeak">—</span></div>
-      <div class="statrow"><span>Contacts active</span><span class="mono" id="nC">—</span></div>
-    </div>
-
-    <div class="small">
-      Notes:
-      <ul style="margin:8px 0 0 18px; padding:0;">
-        <li>Phone is a rigid box with 8 corner contact spheres.</li>
-        <li>Normal force: Fn = k·δ + c·δ̇ (damping only during compression).</li>
-        <li>Friction: Coulomb clamp, Ft ≤ μ·Fn.</li>
-        <li>Units are SI. For vehicle-drop feel, set horiz speed 10–25 m/s.</li>
-      </ul>
+    <div class="panel right">
+      <div id="view"></div>
     </div>
   </div>
 
-  <div class="panel right">
-    <div id="view"></div>
-  </div>
-</div>
+  <script>
+  // Hard fail early if THREE didn't load (prevents "THREE is not defined" mystery)
+  if (typeof THREE === "undefined") {
+    document.body.innerHTML = "<div style='padding:20px;font-family:system-ui'>Three.js failed to load. Check DevTools → Network for three.min.js.</div>";
+    throw new Error("Three.js failed to load (THREE is undefined).");
+  }
 
-<!-- Three.js CDN -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+  // Run after DOM exists
+  window.addEventListener("DOMContentLoaded", () => {
 
-<script>
-/* ===========================
-   Math utilities
-   =========================== */
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const deg2rad = d => d * Math.PI / 180;
+    /* ===========================
+       Math utilities
+       =========================== */
+    const deg2rad = d => d * Math.PI / 180;
 
-function v3(x=0,y=0,z=0){ return new THREE.Vector3(x,y,z); }
-function q4(x=0,y=0,z=0,w=1){ return new THREE.Quaternion(x,y,z,w); }
+    function v3(x=0,y=0,z=0){ return new THREE.Vector3(x,y,z); }
+    function q4(x=0,y=0,z=0,w=1){ return new THREE.Quaternion(x,y,z,w); }
+    function cross(a,b){ return new THREE.Vector3().crossVectors(a,b); }
+
+    function quatNormalize(q){ q.normalize(); return q; }
+    function quatDerivative(q, omegaWorld){
+      // qdot = 0.5 * [0, ω] ⊗ q   (ω in world frame)
+      const ox = omegaWorld.x, oy = omegaWorld.y, oz = omegaWorld.z;
+      const qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+      return {
+        x: 0.5*( ox*qw + oy*qz - oz*qy ),
+        y: 0.5*( -ox*qz + oy*qw + oz*qx ),
+        z: 0.5*( ox*qy - oy*qx + oz*qw ),
+        w: 0.5*( -ox*qx - oy*qy - oz*qz )
+      };
+    }
+    function quatAddScaled(q, dq, h){
+      q.x += dq.x*h; q.y += dq.y*h; q.z += dq.z*h; q.w += dq.w*h;
+      return q;
+    }
+
+    function quatFromYawPitchRoll(yawY, pitchX, rollZ){
+      // yaw about Y (up), pitch about X, roll about Z
+      const e = new THREE.Euler(pitchX, yawY, rollZ, "YXZ");
+      const qq = new THREE.Quaternion();
+      qq.setFromEuler(e);
+      return qq;
+    }
+
+    /* ===========================
+       Phone physics model
+       =========================== */
+    class PhoneRigidBody {
+      constructor(){
+        // Phone dimensions (m): width (x), thickness (y), length (z)
+        this.size = { x: 0.075, y: 0.0085, z: 0.150 };
+        this.mass = 0.185;
+
+        const w = this.size.x, t = this.size.y, l = this.size.z, m = this.mass;
+        this.Ibody = {
+          Ixx: (1/12)*m*(t*t + l*l),
+          Iyy: (1/12)*m*(w*w + l*l),
+          Izz: (1/12)*m*(w*w + t*t)
+        };
+
+        const hx = w/2, hy = t/2, hz = l/2;
+        this.cornerRadius = 0.004;
+        this.cornersBody = [
+          v3(+hx,+hy,+hz), v3(+hx,+hy,-hz), v3(-hx,+hy,+hz), v3(-hx,+hy,-hz),
+          v3(+hx,-hy,+hz), v3(+hx,-hy,-hz), v3(-hx,-hy,+hz), v3(-hx,-hy,-hz),
+        ];
+
+        this.pos = v3(0, 1.5, 0);
+        this.vel = v3(0, 0, 0);
+        this.q   = q4(0,0,0,1);
+        this.omega = v3(0,0,0);
+      }
+
+      cloneState(){
+        return { pos:this.pos.clone(), vel:this.vel.clone(), q:this.q.clone(), omega:this.omega.clone() };
+      }
+
+      setState(s){
+        this.pos.copy(s.pos); this.vel.copy(s.vel); this.q.copy(s.q); this.omega.copy(s.omega);
+      }
+
+      IworldInv(q){
+        const R = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
+        const I = new THREE.Matrix3().set(
+          this.Ibody.Ixx, 0, 0,
+          0, this.Ibody.Iyy, 0,
+          0, 0, this.Ibody.Izz
+        );
+        const Rt = R.clone().transpose();
+        const Iw = new THREE.Matrix3().multiplyMatrices(R, I).multiply(Rt);
+
+        // invert 3x3
+        const e = Iw.elements;
+        const a11=e[0], a12=e[3], a13=e[6];
+        const a21=e[1], a22=e[4], a23=e[7];
+        const a31=e[2], a32=e[5], a33=e[8];
+        const det =
+          a11*(a22*a33 - a23*a32) -
+          a12*(a21*a33 - a23*a31) +
+          a13*(a21*a32 - a22*a31);
+
+        if (Math.abs(det) < 1e-16) {
+          return new THREE.Matrix3().set(
+            1/this.Ibody.Ixx,0,0,
+            0,1/this.Ibody.Iyy,0,
+            0,0,1/this.Ibody.Izz
+          );
+        }
+
+        const invDet = 1/det;
+        return new THREE.Matrix3().set(
+          (a22*a33 - a23*a32)*invDet,
+          (a13*a32 - a12*a33)*invDet,
+          (a12*a23 - a13*a22)*invDet,
+
+          (a23*a31 - a21*a33)*invDet,
+          (a11*a33 - a13*a31)*invDet,
+          (a13*a21 - a11*a23)*invDet,
+
+          (a21*a32 - a22*a31)*invDet,
+          (a12*a31 - a11*a32)*invDet,
+          (a11*a22 - a12*a21)*invDet
+        );
+      }
+
+      deriv(state, p, dbg=null){
+        const groundY = 0.0;
+        const rC = this.cornerRadius;
+
+        const F = v3(0, -this.mass*p.g, 0);
+        const M = v3(0, 0, 0);
+
+        const q = state.q, pos = state.pos, vel = state.vel, omega = state.omega;
+        const R4 = new THREE.Matrix4().makeRotationFromQuaternion(q);
+
+        let fnSum = 0, contacts = 0;
+
+        for (const rBody of this.cornersBody){
+          const rWorld = rBody.clone().applyMatrix4(R4);
+          const point = pos.clone().add(rWorld);
+
+          const dist = point.y - groundY;
+          const delta = rC - dist;
+          if (delta <= 0) continue;
+
+          const vPoint = vel.clone().add(cross(omega, rWorld));
+          const vN = vPoint.y;
+
+          // compression-only damping
+          const deltaDot = Math.max(0, -vN);
+
+          let Fn = p.kn*delta + p.cn*deltaDot;
+          if (Fn < 0) Fn = 0;
+
+          // friction oppose tangential motion (x,z)
+          const vt = v3(vPoint.x, 0, vPoint.z);
+          const vtMag = vt.length();
+          let Ft = v3(0,0,0);
+          if (vtMag > 1e-7){
+            const FtMag = Math.min(p.mu*Fn, p.mu*Fn);
+            Ft = vt.multiplyScalar(-FtMag / vtMag);
+          }
+
+          const Fc = v3(Ft.x, Fn, Ft.z);
+          F.add(Fc);
+          M.add(cross(rWorld, Fc));
+
+          fnSum += Fn;
+          contacts++;
+        }
+
+        const acc = F.multiplyScalar(1/this.mass);
+
+        const Iinv = this.IworldInv(q);
+        // gyro term ω×(Iω)
+        const Iw = new THREE.Matrix3().invert(Iinv.clone());
+        const Iw_omega = omega.clone().applyMatrix3(Iw);
+        const gyro = cross(omega, Iw_omega);
+        const rhs = M.sub(gyro);
+        const omegaDot = rhs.applyMatrix3(Iinv);
+
+        const qdot = quatDerivative(q, omega);
+
+        if (dbg){
+          dbg.contacts = contacts;
+          dbg.fnSum = fnSum;
+          dbg.accMag = acc.length();
+        }
+
+        return { posDot: vel.clone(), velDot: acc, qDot: qdot, omegaDot: omegaDot };
+      }
+
+      _statePlus(s, k, h){
+        const out = {
+          pos: s.pos.clone().add(k.posDot.clone().multiplyScalar(h)),
+          vel: s.vel.clone().add(k.velDot.clone().multiplyScalar(h)),
+          q: s.q.clone(),
+          omega: s.omega.clone().add(k.omegaDot.clone().multiplyScalar(h)),
+        };
+        quatAddScaled(out.q, k.qDot, h);
+        quatNormalize(out.q);
+        return out;
+      }
+
+      stepRK4(dt, p, dbgOut=null){
+        const s0 = this.cloneState();
+
+        const dbg = {};
+        const k1 = this.deriv(s0, p, dbg);
+        const k2 = this.deriv(this._statePlus(s0, k1, dt*0.5), p);
+        const k3 = this.deriv(this._statePlus(s0, k2, dt*0.5), p);
+        const dbg4 = {};
+        const k4 = this.deriv(this._statePlus(s0, k3, dt), p, dbg4);
+
+        this.pos.add(k1.posDot.multiplyScalar(dt/6))
+                .add(k2.posDot.multiplyScalar(dt/3))
+                .add(k3.posDot.multiplyScalar(dt/3))
+                .add(k4.posDot.multiplyScalar(dt/6));
+
+        this.vel.add(k1.velDot.multiplyScalar(dt/6))
+                .add(k2.velDot.multiplyScalar(dt/3))
+                .add(k3.velDot.multiplyScalar(dt/3))
+                .add(k4.velDot.multiplyScalar(dt/6));
+
+        this.omega.add(k1.omegaDot.multiplyScalar(dt/6))
+                  .add(k2.omegaDot.multiplyScalar(dt/3))
+                  .add(k3.omegaDot.multiplyScalar(dt/3))
+                  .add(k4.omegaDot.multiplyScalar(dt/6));
+
+        quatAddScaled(this.q, k1.qDot, dt/6);
+        quatAddScaled(this.q, k2.qDot, dt/3);
+        quatAddScaled(this.q, k3.qDot, dt/3);
+        quatAddScaled(this.q, k4.qDot, dt/6);
+        quatNormalize(this.q);
+
+        if (dbgOut){
+          dbgOut.contacts = dbg.contacts ?? 0;
+          dbgOut.fnSum = dbg.fnSum ?? 0;
+          dbgOut.accMag = dbg.accMag ?? 0;
+        }
+      }
+    }
+
+    /* ===========================
+       Three.js scene
+       =========================== */
+    let scene, camera, renderer, phoneMesh, cpGroup;
+    let running = false;
+    let showContactPoints = false;
+
+    let t = 0;
+    let aPeak = 0;
+    let fnPeak = 0;
+
+    const phone = new PhoneRigidBody();
+
+    function initThree(){
+      const view = document.getElementById("view");
+      const W = view.clientWidth;
+      const H = view.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf3f4f8);
+
+      camera = new THREE.PerspectiveCamera(45, W/H, 0.01, 200);
+      camera.position.set(0.55, 0.45, 1.05);
+      camera.lookAt(0, 0.15, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias:true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(window.devicePixelRatio || 1);
+      view.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(1.2, 2.0, 1.1);
+      scene.add(dir);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(20,20),
+        new THREE.MeshStandardMaterial({ color:0xe4e6ee, roughness:0.95 })
+      );
+      ground.rotation.x = -Math.PI/2;
+      ground.position.y = 0;
+      scene.add(ground);
+
+      scene.add(new THREE.GridHelper(20, 40, 0x9aa0b0, 0xc6cadd)).position.y = 0.001;
+
+      const geo = new THREE.BoxGeometry(phone.size.x, phone.size.y, phone.size.z);
+      const matSide = new THREE.MeshStandardMaterial({ color:0x2a2e38, roughness:0.35, metalness:0.15 });
+      const matEdge = new THREE.MeshStandardMaterial({ color:0x1c2029, roughness:0.25, metalness:0.35 });
+      const mats = [matEdge, matEdge, matSide, matSide, matSide, matSide];
+      phoneMesh = new THREE.Mesh(geo, mats);
+      scene.add(phoneMesh);
+
+      cpGroup = new THREE.Group();
+      const sGeo = new THREE.SphereGeometry(phone.cornerRadius, 16, 12);
+      const sMat = new THREE.MeshStandardMaterial({ color:0xff2b2b, roughness:0.6 });
+      for (const r of phone.cornersBody){
+        const m = new THREE.Mesh(sGeo, sMat);
+        m.userData.rBody = r.clone();
+        cpGroup.add(m);
+      }
+      cpGroup.visible = showContactPoints;
+      scene.add(cpGroup);
+
+      window.addEventListener("resize", () => {
+        const w = view.clientWidth, h = view.clientHeight;
+        camera.aspect = w/h; camera.updateProjectionMatrix();
+        renderer.setSize(w,h);
+      });
+    }
+
+    function render(){ renderer.render(scene, camera); }
+
+    function updateVisual(){
+      phoneMesh.position.copy(phone.pos);
+      phoneMesh.quaternion.copy(phone.q);
+
+      cpGroup.visible = showContactPoints;
+      if (showContactPoints){
+        const R4 = new THREE.Matrix4().makeRotationFromQuaternion(phone.q);
+        for (const m of cpGroup.children){
+          const rWorld = m.userData.rBody.clone().applyMatrix4(R4);
+          m.position.copy(phone.pos.clone().add(rWorld));
+        }
+      }
+    }
+
+    function readParams(){
+      return {
+        g: 9.80665,
+        kn: parseFloat(document.getElementById("kn").value),
+        cn: parseFloat(document.getElementById("cn").value),
+        mu: parseFloat(document.getElementById("mu").value),
+      };
+    }
+
+    function updateStats(dbg){
+      document.getElementById("tStat").textContent = t.toFixed(3) + " s";
+      document.getElementById("yStat").textContent = phone.pos.y.toFixed(4) + " m";
+      document.getElementById("vStat").textContent = phone.vel.length().toFixed(3) + " m/s";
+      document.getElementById("aPeak").textContent = aPeak.toFixed(1) + " m/s²";
+      document.getElementById("fnPeak").textContent = fnPeak.toFixed(0) + " N";
+      document.getElementById("nC").textContent = String(dbg?.contacts ?? 0);
+    }
+
+    function resetSimulation(){
+      running = false;
+      t = 0; aPeak = 0; fnPeak = 0;
+
+      const h0 = parseFloat(document.getElementById("h0").value);
+      const x0 = parseFloat(document.getElementById("x0").value);
+      const z0 = parseFloat(document.getElementById("z0").value);
+
+      const yaw = deg2rad(parseFloat(document.getElementById("yaw").value));
+      const pitch = deg2rad(parseFloat(document.getElementById("pitch").value));
+      const roll = deg2rad(parseFloat(document.getElementById("roll").value));
+
+      phone.pos.set(x0, h0 + phone.size.y/2 + phone.cornerRadius + 0.001, z0);
+      phone.q.copy(quatFromYawPitchRoll(yaw, pitch, roll));
+
+      const vh = parseFloat(document.getElementById("vh").value);
+      const head = deg2rad(parseFloat(document.getElementById("head").value));
+      phone.vel.set(vh*Math.cos(head), 0, vh*Math.sin(head));
+
+      const wmag = parseFloat(document.getElementById("wmag").value);
+      const waxis = document.getElementById("waxis").value;
+      let axis = v3(1,0,0);
+      if (waxis === "y") axis = v3(0,1,0);
+      else if (waxis === "z") axis = v3(0,0,1);
+      else if (waxis === "random") axis = v3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
+      phone.omega.copy(axis.multiplyScalar(wmag));
+
+      updateVisual(); render();
+      updateStats({contacts:0});
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("pauseBtn").disabled = true;
+    }
+
+    function simulateOneFrame(){
+      const dt = parseFloat(document.getElementById("dt").value);
+      const sub = Math.max(1, parseInt(document.getElementById("sub").value, 10) || 1);
+      const p = readParams();
+
+      let dbg = {contacts:0, fnSum:0, accMag:0};
+
+      for (let i=0;i<sub;i++){
+        const localDbg = {};
+        phone.stepRK4(dt, p, localDbg);
+        t += dt;
+
+        aPeak = Math.max(aPeak, localDbg.accMag || 0);
+        fnPeak = Math.max(fnPeak, localDbg.fnSum || 0);
+        dbg = localDbg;
+
+        if (t > 20) { running = false; break; }
+      }
+
+      updateVisual(); render();
+      updateStats(dbg);
+
+      if (running) requestAnimationFrame(simulateOneFrame);
+      else {
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("pauseBtn").disabled = true;
+      }
+    }
+
+    // Buttons
+    document.getElementById("startBtn").addEventListener("click", () => {
+      if (running) return;
+      running = true;
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("pauseBtn").disabled = false;
+      requestAnimationFrame(simulateOneFrame);
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      running = false;
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("pauseBtn").disabled = true;
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetSimulation);
+
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      if (running) return;
+      simulateOneFrame();
+    });
+
+    document.getElementById("toggleCPBtn").addEventListener("click", () => {
+      showContactPoints = !showContactPoints;
+      updateVisual(); render();
+    });
+
+    // Start
+    initThree();
+    resetSimulation();
+  });
+  </script>
+</body>
+</html>
+
